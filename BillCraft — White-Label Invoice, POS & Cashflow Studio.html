@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BillCraft — White-Label Invoice, POS &amp; Cashflow Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    .nav-active {
+      background-color: #0F172A;
+      color: #FFFFFF;
+    }
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #invoice-print-sheet, #invoice-print-sheet * {
+        visibility: visible !important;
+      }
+      #invoice-print-sheet {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 24px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="receipt-text" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="header-biz-name" class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900">BillCraft Studio</span>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">White-Label Ready</span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden md:block">Instant Invoices, Stock &amp; Cashflow</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80" aria-label="Main navigation">
+        <button type="button" data-tab="builder" class="tab-btn nav-active px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+          New Invoice
+        </button>
+        <button type="button" data-tab="dashboard" class="tab-btn text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          Cashflow
+        </button>
+        <button type="button" data-tab="invoices" class="tab-btn text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="files" class="w-3.5 h-3.5"></i>
+          Invoices
+          <span id="badge-unpaid" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">2</span>
+        </button>
+        <button type="button" data-tab="catalog" class="tab-btn text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="package" class="w-3.5 h-3.5"></i>
+          Catalog
+        </button>
+        <button type="button" data-tab="settings" class="tab-btn text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+          Brand Setup
+        </button>
+      </nav>
+
+      <!-- Currency Quick Switch -->
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="quick-currency" aria-label="Currency" class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500">
+          <option value="KES">KES (KSh)</option>
+          <option value="USD">USD ($)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="EUR">EUR (€)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Mobile Tabs -->
+    <div class="md:hidden border-t border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto bg-white">
+      <button type="button" data-tab="builder" class="tab-btn nav-active shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">New Invoice</button>
+      <button type="button" data-tab="dashboard" class="tab-btn text-slate-600 shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">Cashflow</button>
+      <button type="button" data-tab="invoices" class="tab-btn text-slate-600 shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">Invoices</button>
+      <button type="button" data-tab="catalog" class="tab-btn text-slate-600 shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">Catalog</button>
+      <button type="button" data-tab="settings" class="tab-btn text-slate-600 shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">Brand Setup</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- TAB 1: INVOICE & QUOTE BUILDER -->
+    <section id="view-builder" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Editor Column -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-base font-bold text-slate-900">Create Invoice or Quote</h1>
+            <p class="text-xs text-slate-500">Build, send via WhatsApp, or print a clean PDF receipt in seconds</p>
+          </div>
+          <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
+            <button type="button" id="doc-type-invoice" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">Invoice</button>
+            <button type="button" id="doc-type-quote" class="px-2.5 py-1 rounded-md text-slate-500 transition">Quote</button>
+          </div>
+        </div>
+
+        <!-- Client Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inp-client-name" class="block text-xs font-semibold text-slate-700 mb-1">Client / Customer Name</label>
+            <input id="inp-client-name" type="text" placeholder="e.g. Amina Hassan / Coastal Bistro" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inp-client-phone" class="block text-xs font-semibold text-slate-700 mb-1">Client Phone / Email</label>
+            <input id="inp-client-phone" type="text" placeholder="e.g. +254 712 345 678" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inp-inv-num" class="block text-xs font-semibold text-slate-700 mb-1">Document Number</label>
+            <input id="inp-inv-num" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inp-due-date" class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label>
+            <input id="inp-due-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Quick Add from Catalog -->
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Quick-Add from Catalog</span>
+            <span class="text-[11px] text-slate-500">Click an item to add</span>
+          </div>
+          <div id="quick-catalog-pills" class="flex flex-wrap gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Line Items</span>
+            <button type="button" id="btn-add-line" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              Add Custom Item
+            </button>
+          </div>
+          <div id="line-items-container" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Discount, Tax & Notes -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <label for="inp-discount" class="block text-xs font-semibold text-slate-700 mb-1">Discount (%)</label>
+            <input id="inp-discount" type="number" min="0" max="100" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="inp-tax" class="block text-xs font-semibold text-slate-700 mb-1">Tax / VAT (%)</label>
+            <input id="inp-tax" type="number" min="0" max="50" value="16" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="inp-status" class="block text-xs font-semibold text-slate-700 mb-1">Initial Status</label>
+            <select id="inp-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-emerald-500">
+              <option value="unpaid">Unpaid (Pending)</option>
+              <option value="paid">Paid Immediately</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+          <button type="button" id="btn-save-invoice" class="py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            Save Document
+          </button>
+          <button type="button" id="btn-copy-whatsapp" class="py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+            <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i>
+            Copy WhatsApp
+          </button>
+          <button type="button" id="btn-print-pdf" class="py-2.5 px-4 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Print / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Invoice Preview Sheet -->
+      <div class="lg:col-span-6">
+        <div id="invoice-print-sheet" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div id="prev-biz-name" class="text-xl font-extrabold text-slate-900 tracking-tight">BillCraft Studio</div>
+              <div id="prev-biz-meta" class="text-xs text-slate-500 mt-1 space-y-0.5"></div>
+            </div>
+            <div class="text-right">
+              <div id="prev-doc-type" class="text-xs font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md inline-block">INVOICE</div>
+              <div id="prev-inv-num" class="text-sm font-bold text-slate-900 mt-1.5 font-mono">#INV-1006</div>
+              <div id="prev-due-date" class="text-xs text-slate-500 mt-0.5">Due: —</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-between gap-4 text-xs">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Billed To</div>
+              <div id="prev-client-name" class="font-bold text-slate-900 text-sm mt-0.5">Walk-in Customer</div>
+              <div id="prev-client-phone" class="text-slate-500 mt-0.5">—</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payment Status</div>
+              <div id="prev-status-badge" class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">UNPAID</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-y border-slate-200 text-slate-500 bg-slate-50/70">
+                <tr>
+                  <th class="py-2.5 px-2 font-semibold">Item / Description</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">Qty</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">Rate</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="prev-lines-body" class="divide-y divide-slate-100 text-slate-800">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end">
+            <div class="w-full sm:w-64 space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span id="prev-subtotal" class="font-semibold">0</span>
+              </div>
+              <div id="prev-discount-row" class="flex justify-between text-emerald-700 hidden">
+                <span id="prev-discount-label">Discount</span>
+                <span id="prev-discount-amt" class="font-semibold">-0</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span id="prev-tax-label">Tax (16%)</span>
+                <span id="prev-tax-amt" class="font-semibold">0</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                <span>Total Due</span>
+                <span id="prev-total">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 text-xs space-y-1">
+            <div class="font-bold text-slate-800">Payment Instructions</div>
+            <p id="prev-payment-info" class="text-slate-600 whitespace-pre-line"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CASHFLOW & PROFIT DASHBOARD -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Collected Revenue</div>
+          <div id="kpi-collected" class="text-2xl font-extrabold text-emerald-700 mt-2">KSh 0</div>
+          <div class="text-[11px] text-slate-400 mt-1">Paid invoices</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Pending (Unpaid)</div>
+          <div id="kpi-pending" class="text-2xl font-extrabold text-amber-600 mt-2">KSh 0</div>
+          <div id="kpi-pending-count" class="text-[11px] text-slate-400 mt-1">0 open invoices</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Recorded Expenses</div>
+          <div id="kpi-expenses" class="text-2xl font-extrabold text-rose-600 mt-2">KSh 0</div>
+          <div class="text-[11px] text-slate-400 mt-1">Operating costs</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Net Cash Profit</div>
+          <div id="kpi-profit" class="text-2xl font-extrabold text-slate-900 mt-2">KSh 0</div>
+          <div class="text-[11px] text-slate-400 mt-1">Collected minus expenses</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-sm font-bold text-slate-900">Revenue vs. Expenses Breakdown</h2>
+            <p class="text-xs text-slate-500">Live snapshot of collected sales, receivables, and operating costs</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Quick Expense Logger -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Log Business Expense</h2>
+              <p class="text-xs text-slate-500">Track supplier restocks, rent, delivery, or software costs</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="exp-desc" type="text" placeholder="e.g. Packaging & Delivery" class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+              <input id="exp-amount" type="number" min="1" placeholder="Amount" class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+            <button type="button" id="btn-add-expense" class="w-full py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">Add Expense</button>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3 space-y-2 max-h-52 overflow-y-auto" id="expenses-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INVOICES & DEBTORS TRACKER -->
+    <section id="view-invoices" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Saved Invoices &amp; Quotes</h2>
+            <p class="text-xs text-slate-500">Track who has paid, send WhatsApp reminders, or mark bills settled in one click</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="inv-search" type="text" placeholder="Search client or #..." class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+            <select id="inv-filter" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-emerald-500">
+              <option value="all">All Documents</option>
+              <option value="unpaid">Unpaid Only</option>
+              <option value="paid">Paid Only</option>
+            </select>
+            <button type="button" id="btn-export-csv" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="pb-3 font-semibold">Doc #</th>
+                <th class="pb-3 font-semibold">Client</th>
+                <th class="pb-3 font-semibold">Due Date</th>
+                <th class="pb-3 font-semibold">Total</th>
+                <th class="pb-3 font-semibold">Status</th>
+                <th class="pb-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invoices-table-body" class="divide-y divide-slate-100 text-slate-800">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRODUCT & SERVICE CATALOG -->
+    <section id="view-catalog" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Add Product or Service</h2>
+          <p class="text-xs text-slate-500">Saved items appear as 1-click chips inside the invoice builder</p>
+        </div>
+        <div>
+          <label for="cat-name" class="block text-xs font-semibold text-slate-700 mb-1">Item Name</label>
+          <input id="cat-name" type="text" placeholder="e.g. Website Design Package" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cat-price" class="block text-xs font-semibold text-slate-700 mb-1">Unit Price</label>
+            <input id="cat-price" type="number" min="0" placeholder="5000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="cat-stock" class="block text-xs font-semibold text-slate-700 mb-1">Stock Qty</label>
+            <input id="cat-stock" type="number" min="0" placeholder="50" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <button type="button" id="btn-add-catalog" class="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">Save to Catalog</button>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-sm font-bold text-slate-900 mb-3">Active Catalog &amp; Stock</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="pb-2.5 font-semibold">Item / Service</th>
+                <th class="pb-2.5 font-semibold">Unit Price</th>
+                <th class="pb-2.5 font-semibold">Available Stock</th>
+                <th class="pb-2.5 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-table-body" class="divide-y divide-slate-100 text-slate-800">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: WHITE-LABEL BRAND SETUP -->
+    <section id="view-settings" class="hidden max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">White-Label Brand &amp; Payment Setup</h2>
+        <p class="text-xs text-slate-500">Customize this app with a buyer's business name, contact info, and payment details in 10 seconds</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="set-biz-name" class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
+          <input id="set-biz-name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="set-biz-phone" class="block text-xs font-semibold text-slate-700 mb-1">Business Phone / WhatsApp</label>
+          <input id="set-biz-phone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="set-biz-email" class="block text-xs font-semibold text-slate-700 mb-1">Business Email</label>
+          <input id="set-biz-email" type="email" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="set-default-tax" class="block text-xs font-semibold text-slate-700 mb-1">Default Tax / VAT (%)</label>
+          <input id="set-default-tax" type="number" min="0" max="50" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="set-payment-info" class="block text-xs font-semibold text-slate-700 mb-1">Payment Instructions (M-Pesa Paybill / Till / Bank Details)</label>
+        <textarea id="set-payment-info" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <button type="button" id="btn-reset-all" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Reset Demo Data</button>
+        <button type="button" id="btn-save-settings" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">Save Brand Settings</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'billcraft_pos_v1';
+
+    // Grounded exchange rates relative to 1 KES (Dec 2026)
+    const CURRENCY_MAP = {
+      KES: { symbol: 'KSh ', decimals: 0, rateFromKES: 1 },
+      USD: { symbol: '$', decimals: 2, rateFromKES: 0.007683 },
+      GBP: { symbol: '£', decimals: 2, rateFromKES: 0.005933 },
+      EUR: { symbol: '€', decimals: 2, rateFromKES: 0.007102 }
+    };
+
+    const DEFAULT_STATE = {
+      settings: {
+        bizName: 'Pamoja Digital & Print',
+        phone: '+254 712 880 410',
+        email: 'billing@pamojadigital.co.ke',
+        paymentInfo: 'M-Pesa Paybill: 400200 | Account: Invoice Number\nOr Buy Goods Till: 842910',
+        currency: 'KES',
+        defaultTax: 16
+      },
+      nextInvSeq: 1006,
+      catalog: [
+        { id: 'c1', name: 'Brand Identity & Logo Pack', price: 15000, stock: 99 },
+        { id: 'c2', name: 'Social Media Starter Kit', price: 8500, stock: 99 },
+        { id: 'c3', name: 'Full-Color Flyer Print (500 pcs)', price: 4500, stock: 24 },
+        { id: 'c4', name: 'Roll-Up Banner Stand', price: 6800, stock: 12 },
+        { id: 'c5', name: 'Express Same-Day Delivery', price: 1200, stock: 50 }
+      ],
+      invoices: [
+        { id: 'INV-1001', type: 'INVOICE', client: 'Bahari Coffee Roasters', phone: '+254 722 104 332', dueDate: '2026-12-05', total: 27260, status: 'paid', items: [{ name: 'Brand Identity & Logo Pack', qty: 1, rate: 15000 }, { name: 'Social Media Starter Kit', qty: 1, rate: 8500 }] },
+        { id: 'INV-1002', type: 'INVOICE', client: 'Nyali Fitness Studio', phone: '+254 701 992 140', dueDate: '2026-12-08', total: 15776, status: 'paid', items: [{ name: 'Roll-Up Banner Stand', qty: 2, rate: 6800 }] },
+        { id: 'INV-1003', type: 'INVOICE', client: 'Swahili Spice Kitchen', phone: '+254 733 445 901', dueDate: '2026-12-10', total: 10440, status: 'paid', items: [{ name: 'Full-Color Flyer Print (500 pcs)', qty: 2, rate: 4500 }] },
+        { id: 'INV-1004', type: 'INVOICE', client: 'Kilindini Auto Spares', phone: '+254 715 620 887', dueDate: '2026-12-15', total: 17400, status: 'unpaid', items: [{ name: 'Brand Identity & Logo Pack', qty: 1, rate: 15000 }] },
+        { id: 'INV-1005', type: 'INVOICE', client: 'Tudor Dental Clinic', phone: '+254 790 311 204', dueDate: '2026-12-18', total: 11252, status: 'unpaid', items: [{ name: 'Social Media Starter Kit', qty: 1, rate: 8500 }, { name: 'Express Same-Day Delivery', qty: 1, rate: 1200 }] }
+      ],
+      expenses: [
+        { id: 'e1', desc: 'Glossy Paper & Ink Restock', amount: 11500, date: '2026-12-04' },
+        { id: 'e2', desc: 'Rider Dispatch & Fuel', amount: 3200, date: '2026-12-09' },
+        { id: 'e3', desc: 'Studio Wi-Fi & Power', amount: 4800, date: '2026-12-11' }
+      ]
+    };
+
+    let appState = loadState();
+    let draft = {
+      type: 'INVOICE',
+      lines: [
+        { name: 'Brand Identity & Logo Pack', qty: 1, rate: 15000, catalogId: 'c1' },
+        { name: 'Express Same-Day Delivery', qty: 1, rate: 1200, catalogId: 'c5' }
+      ]
+    };
+    let cashflowChartInstance = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function getCurrencyCfg() {
+      return CURRENCY_MAP[appState.settings.currency] || CURRENCY_MAP.KES;
+    }
+
+    function fromKES(kesVal) {
+      const cfg = getCurrencyCfg();
+      const raw = Number(kesVal || 0) * cfg.rateFromKES;
+      const factor = Math.pow(10, cfg.decimals);
+      return Math.round(raw * factor) / factor;
+    }
+
+    function toKES(displayVal) {
+      const cfg = getCurrencyCfg();
+      return Number(displayVal || 0) / cfg.rateFromKES;
+    }
+
+    function fmt(kesVal) {
+      const cfg = getCurrencyCfg();
+      const converted = fromKES(kesVal);
+      return cfg.symbol + converted.toLocaleString(undefined, {
+        minimumFractionDigits: cfg.decimals,
+        maximumFractionDigits: cfg.decimals
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2800);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('WhatsApp message copied!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('WhatsApp message copied!');
+      } catch (e) {
+        showToast('Copy failed — please select manually');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // --- TABS ---
+    function switchTab(tab) {
+      ['builder', 'dashboard', 'invoices', 'catalog', 'settings'].forEach(id => {
+        const sec = document.getElementById('view-' + id);
+        if (id === tab) sec.classList.remove('hidden');
+        else sec.classList.add('hidden');
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('nav-active');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('nav-active');
+          btn.classList.add('text-slate-600');
+        }
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'invoices') renderInvoicesTable();
+      if (tab === 'catalog') renderCatalogTable();
+    }
+
+    // --- BUILDER & PREVIEW ---
+    function renderQuickCatalog() {
+      const box = document.getElementById('quick-catalog-pills');
+      box.innerHTML = appState.catalog.map(item => `
+        <button type="button" onclick="addCatalogLine('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-[11px] font-semibold text-slate-700 transition">
+          + ${item.name} <span class="text-emerald-700">(${fmt(item.price)})</span>
+        </button>
+      `).join('');
+    }
+
+    window.addCatalogLine = function(catId) {
+      const item = appState.catalog.find(c => c.id === catId);
+      if (!item) return;
+      const existing = draft.lines.find(l => l.catalogId === catId);
+      if (existing) existing.qty += 1;
+      else draft.lines.push({ name: item.name, qty: 1, rate: item.price, catalogId: item.id });
+      renderLineItems();
+      renderPreview();
+    };
+
+    window.updateLine = function(idx, field, val) {
+      if (!draft.lines[idx]) return;
+      if (field === 'name') draft.lines[idx].name = val;
+      else if (field === 'rate') draft.lines[idx].rate = Math.max(0, toKES(Number(val) || 0));
+      else draft.lines[idx][field] = Math.max(0, Number(val) || 0);
+      renderPreview();
+    };
+
+    window.removeLine = function(idx) {
+      draft.lines.splice(idx, 1);
+      renderLineItems();
+      renderPreview();
+    };
+
+    function renderLineItems() {
+      const container = document.getElementById('line-items-container');
+      if (draft.lines.length === 0) {
+        container.innerHTML = '<div class="text-xs text-slate-400 italic py-2">No items yet. Click a catalog chip above or Add Custom Item.</div>';
+        return;
+      }
+      container.innerHTML = draft.lines.map((line, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" value="${line.name.replace(/"/g, '&quot;')}" oninput="updateLine(${i}, 'name', this.value)" placeholder="Description" class="col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          <input type="number" min="1" value="${line.qty}" oninput="updateLine(${i}, 'qty', this.value)" class="col-span-2 px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-right focus:outline-none focus:border-emerald-500" />
+          <input type="number" min="0" step="any" value="${fromKES(line.rate)}" oninput="updateLine(${i}, 'rate', this.value)" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-right focus:outline-none focus:border-emerald-500" />
+          <button type="button" onclick="removeLine(${i})" aria-label="Remove item" class="col-span-1 p-1.5 text-slate-400 hover:text-rose-600 transition flex justify-center">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function calcDraftTotals() {
+      const subtotal = draft.lines.reduce((s, l) => s + (l.qty * l.rate), 0);
+      const discPct = Math.min(100, Math.max(0, Number(document.getElementById('inp-discount').value) || 0));
+      const taxPct = Math.min(50, Math.max(0, Number(document.getElementById('inp-tax').value) || 0));
+      const discAmt = subtotal * (discPct / 100);
+      const afterDisc = subtotal - discAmt;
+      const taxAmt = afterDisc * (taxPct / 100);
+      const total = afterDisc + taxAmt;
+      return { subtotal, discPct, discAmt, taxPct, taxAmt, total };
+    }
+
+    function renderPreview() {
+      const { subtotal, discPct, discAmt, taxPct, taxAmt, total } = calcDraftTotals();
+      const s = appState.settings;
+      document.getElementById('header-biz-name').textContent = s.bizName;
+      document.getElementById('prev-biz-name').textContent = s.bizName;
+      document.getElementById('prev-biz-meta').innerHTML = `<div>${s.phone}</div><div>${s.email}</div>`;
+      document.getElementById('prev-doc-type').textContent = draft.type;
+      document.getElementById('prev-inv-num').textContent = '#' + (document.getElementById('inp-inv-num').value || 'INV-' + appState.nextInvSeq);
+      document.getElementById('prev-due-date').textContent = 'Due: ' + (document.getElementById('inp-due-date').value || 'On Receipt');
+      document.getElementById('prev-client-name').textContent = document.getElementById('inp-client-name').value.trim() || 'Walk-in Customer';
+      document.getElementById('prev-client-phone').textContent = document.getElementById('inp-client-phone').value.trim() || '—';
+
+      const status = document.getElementById('inp-status').value;
+      const badge = document.getElementById('prev-status-badge');
+      if (status === 'paid') {
+        badge.textContent = 'PAID';
+        badge.className = 'mt-1 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = 'UNPAID';
+        badge.className = 'mt-1 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+      }
+
+      const tbody = document.getElementById('prev-lines-body');
+      tbody.innerHTML = draft.lines.length === 0
+        ? '<tr><td colspan="4" class="py-4 text-center text-slate-400">Add items to preview invoice</td></tr>'
+        : draft.lines.map(l => `
+          <tr>
+            <td class="py-2.5 px-2 font-medium">${l.name || 'Item'}</td>
+            <td class="py-2.5 px-2 text-right">${l.qty}</td>
+            <td class="py-2.5 px-2 text-right">${fmt(l.rate)}</td>
+            <td class="py-2.5 px-2 text-right font-semibold">${fmt(l.qty * l.rate)}</td>
+          </tr>
+        `).join('');
+
+      document.getElementById('prev-subtotal').textContent = fmt(subtotal);
+      const discRow = document.getElementById('prev-discount-row');
+      if (discPct > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('prev-discount-label').textContent = `Discount (${discPct}%)`;
+        document.getElementById('prev-discount-amt').textContent = '-' + fmt(discAmt);
+      } else {
+        discRow.classList.add('hidden');
+      }
+      document.getElementById('prev-tax-label').textContent = `Tax / VAT (${taxPct}%)`;
+      document.getElementById('prev-tax-amt').textContent = fmt(taxAmt);
+      document.getElementById('prev-total').textContent = fmt(total);
+      document.getElementById('prev-payment-info').textContent = s.paymentInfo;
+    }
+
+    function buildWhatsAppText(docObj) {
+      const s = appState.settings;
+      const linesText = docObj.items.map(i => `• ${i.name} x${i.qty} — ${fmt(i.qty * i.rate)}`).join('\n');
+      return `*${docObj.type} #${docObj.id}* from *${s.bizName}*\nHi ${docObj.client},\n\n${linesText}\n\n*Total Due: ${fmt(docObj.total)}*\nDue Date: ${docObj.dueDate || 'On Receipt'}\n\n*Payment Details:*\n${s.paymentInfo}\n\nThank you for your business!`;
+    }
+
+    // --- DASHBOARD ---
+    function renderDashboard() {
+      const collected = appState.invoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.total, 0);
+      const unpaidList = appState.invoices.filter(i => i.status === 'unpaid');
+      const pending = unpaidList.reduce((s, i) => s + i.total, 0);
+      const expenses = appState.expenses.reduce((s, e) => s + e.amount, 0);
+      const profit = collected - expenses;
+
+      document.getElementById('kpi-collected').textContent = fmt(collected);
+      document.getElementById('kpi-pending').textContent = fmt(pending);
+      document.getElementById('kpi-pending-count').textContent = `${unpaidList.length} open invoice${unpaidList.length === 1 ? '' : 's'}`;
+      document.getElementById('kpi-expenses').textContent = fmt(expenses);
+      document.getElementById('kpi-profit').textContent = fmt(profit);
+      document.getElementById('badge-unpaid').textContent = unpaidList.length;
+
+      const ctx = document.getElementById('cashflowChart').getContext('2d');
+      const dataVals = [fromKES(collected), fromKES(pending), fromKES(expenses), fromKES(Math.max(0, profit))];
+      if (cashflowChartInstance) {
+        cashflowChartInstance.data.datasets[0].data = dataVals;
+        cashflowChartInstance.update();
+      } else {
+        cashflowChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Collected', 'Pending', 'Expenses', 'Net Profit'],
+            datasets: [{
+              label: 'Amount',
+              data: dataVals,
+              backgroundColor: ['#059669', '#D97706', '#E11D48', '#0F172A'],
+              borderRadius: 8,
+              barPercentage: 0.55
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false } },
+              y: { grid: { color: '#F1F5F9' } }
+            }
+          }
+        });
+      }
+
+      const expEl = document.getElementById('expenses-list');
+      expEl.innerHTML = appState.expenses.map(e => `
+        <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-0">
+          <div>
+            <div class="font-semibold text-slate-800">${e.desc}</div>
+            <div class="text-[10px] text-slate-400">${e.date}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-rose-600">-${fmt(e.amount)}</span>
+            <button type="button" onclick="deleteExpense('${e.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    window.deleteExpense = function(id) {
+      appState.expenses = appState.expenses.filter(e => e.id !== id);
+      saveState();
+      renderDashboard();
+      showToast('Expense removed');
+    };
+
+    // --- INVOICES TABLE ---
+    function renderInvoicesTable() {
+      const q = document.getElementById('inv-search').value.toLowerCase();
+      const f = document.getElementById('inv-filter').value;
+      const list = appState.invoices.filter(i => {
+        const matchQ = i.client.toLowerCase().includes(q) || i.id.toLowerCase().includes(q);
+        const matchF = f === 'all' || i.status === f;
+        return matchQ && matchF;
+      });
+      const tbody = document.getElementById('invoices-table-body');
+      tbody.innerHTML = list.length === 0
+        ? '<tr><td colspan="6" class="py-6 text-center text-slate-400">No matching documents</td></tr>'
+        : list.map(inv => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 font-mono font-bold text-slate-900">${inv.id}</td>
+            <td class="py-3">
+              <div class="font-semibold text-slate-900">${inv.client}</div>
+              <div class="text-[11px] text-slate-400">${inv.phone || ''}</div>
+            </td>
+            <td class="py-3 text-slate-600">${inv.dueDate || '—'}</td>
+            <td class="py-3 font-bold text-slate-900">${fmt(inv.total)}</td>
+            <td class="py-3">
+              ${inv.status === 'paid'
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">PAID</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">UNPAID</span>'}
+            </td>
+            <td class="py-3 text-right space-x-1.5">
+              ${inv.status === 'unpaid'
+                ? `<button type="button" onclick="markInvoicePaid('${inv.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Mark Paid</button>`
+                : ''}
+              <button type="button" onclick="copyInvoiceWhatsApp('${inv.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">WhatsApp</button>
+              <button type="button" onclick="deleteInvoice('${inv.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      document.getElementById('badge-unpaid').textContent = appState.invoices.filter(i => i.status === 'unpaid').length;
+    }
+
+    window.markInvoicePaid = function(id) {
+      const inv = appState.invoices.find(i => i.id === id);
+      if (!inv) return;
+      inv.status = 'paid';
+      saveState();
+      renderInvoicesTable();
+      renderDashboard();
+      showToast(`${id} marked as PAID`);
+    };
+
+    window.copyInvoiceWhatsApp = function(id) {
+      const inv = appState.invoices.find(i => i.id === id);
+      if (!inv) return;
+      copyText(buildWhatsAppText(inv));
+    };
+
+    window.deleteInvoice = function(id) {
+      appState.invoices = appState.invoices.filter(i => i.id !== id);
+      saveState();
+      renderInvoicesTable();
+      renderDashboard();
+      showToast(`${id} deleted`);
+    };
+
+    // --- CATALOG TABLE ---
+    function renderCatalogTable() {
+      const tbody = document.getElementById('catalog-table-body');
+      tbody.innerHTML = appState.catalog.map(c => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 font-semibold text-slate-900">${c.name}</td>
+          <td class="py-3 font-semibold text-emerald-700">${fmt(c.price)}</td>
+          <td class="py-3 text-slate-600">${c.stock} units</td>
+          <td class="py-3 text-right">
+            <button type="button" onclick="deleteCatalogItem('${c.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50">Remove</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.deleteCatalogItem = function(id) {
+      appState.catalog = appState.catalog.filter(c => c.id !== id);
+      saveState();
+      renderCatalogTable();
+      renderQuickCatalog();
+      showToast('Item removed from catalog');
+    };
+
+    // --- SETTINGS ---
+    function populateSettingsForm() {
+      const s = appState.settings;
+      document.getElementById('set-biz-name').value = s.bizName;
+      document.getElementById('set-biz-phone').value = s.phone;
+      document.getElementById('set-biz-email').value = s.email;
+      document.getElementById('set-default-tax').value = s.defaultTax;
+      document.getElementById('set-payment-info').value = s.paymentInfo;
+      document.getElementById('quick-currency').value = s.currency;
+      document.getElementById('inp-tax').value = s.defaultTax;
+    }
+
+    // --- INIT ---
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) window.lucide.createIcons();
+
+      const today = new Date();
+      const due = new Date(today.getTime() + 7 * 86400000);
+      document.getElementById('inp-due-date').value = due.toISOString().split('T')[0];
+      document.getElementById('inp-inv-num').value = 'INV-' + appState.nextInvSeq;
+
+      populateSettingsForm();
+      renderQuickCatalog();
+      renderLineItems();
+      renderPreview();
+      renderDashboard();
+      renderInvoicesTable();
+      renderCatalogTable();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('quick-currency').addEventListener('change', (e) => {
+        appState.settings.currency = e.target.value;
+        saveState();
+        renderQuickCatalog();
+        renderLineItems();
+        renderPreview();
+        renderDashboard();
+        renderInvoicesTable();
+        renderCatalogTable();
+        const cfg = getCurrencyCfg();
+        const msg = e.target.value === 'KES'
+          ? 'Switched to KES (KSh)'
+          : `Converted prices to ${e.target.value} (1 ${e.target.value} ≈ KSh ${Math.round(1 / cfg.rateFromKES)})`;
+        showToast(msg);
+      });
+
+      document.getElementById('doc-type-invoice').addEventListener('click', () => {
+        draft.type = 'INVOICE';
+        document.getElementById('doc-type-invoice').className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition';
+        document.getElementById('doc-type-quote').className = 'px-2.5 py-1 rounded-md text-slate-500 transition';
+        renderPreview();
+      });
+
+      document.getElementById('doc-type-quote').addEventListener('click', () => {
+        draft.type = 'QUOTE';
+        document.getElementById('doc-type-quote').className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition';
+        document.getElementById('doc-type-invoice').className = 'px-2.5 py-1 rounded-md text-slate-500 transition';
+        renderPreview();
+      });
+
+      ['inp-client-name', 'inp-client-phone', 'inp-inv-num', 'inp-due-date', 'inp-discount', 'inp-tax', 'inp-status'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderPreview);
+        document.getElementById(id).addEventListener('change', renderPreview);
+      });
+
+      document.getElementById('btn-add-line').addEventListener('click', () => {
+        draft.lines.push({ name: 'Custom Service', qty: 1, rate: 2500 });
+        renderLineItems();
+        renderPreview();
+      });
+
+      document.getElementById('btn-save-invoice').addEventListener('click', () => {
+        if (draft.lines.length === 0) {
+          showToast('Add at least one item before saving');
+          return;
+        }
+        const { total } = calcDraftTotals();
+        const docNum = document.getElementById('inp-inv-num').value.trim() || ('INV-' + appState.nextInvSeq);
+        const newInv = {
+          id: docNum,
+          type: draft.type,
+          client: document.getElementById('inp-client-name').value.trim() || 'Walk-in Customer',
+          phone: document.getElementById('inp-client-phone').value.trim(),
+          dueDate: document.getElementById('inp-due-date').value,
+          total: Math.round(total * 100) / 100,
+          status: document.getElementById('inp-status').value,
+          items: JSON.parse(JSON.stringify(draft.lines))
+        };
+        // Decrement catalog stock
+        draft.lines.forEach(l => {
+          if (l.catalogId) {
+            const cat = appState.catalog.find(c => c.id === l.catalogId);
+            if (cat) cat.stock = Math.max(0, cat.stock - l.qty);
+          }
+        });
+        appState.invoices.unshift(newInv);
+        appState.nextInvSeq += 1;
+        saveState();
+        document.getElementById('inp-inv-num').value = 'INV-' + appState.nextInvSeq;
+        renderDashboard();
+        renderInvoicesTable();
+        renderCatalogTable();
+        renderPreview();
+        showToast(`${docNum} saved!`);
+      });
+
+      document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
+        const { total } = calcDraftTotals();
+        const docObj = {
+          id: document.getElementById('inp-inv-num').value.trim() || ('INV-' + appState.nextInvSeq),
+          type: draft.type,
+          client: document.getElementById('inp-client-name').value.trim() || 'Valued Client',
+          dueDate: document.getElementById('inp-due-date').value,
+          total,
+          items: draft.lines
+        };
+        copyText(buildWhatsAppText(docObj));
+      });
+
+      document.getElementById('btn-print-pdf').addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('btn-add-expense').addEventListener('click', () => {
+        const desc = document.getElementById('exp-desc').value.trim();
+        const amount = Number(document.getElementById('exp-amount').value);
+        if (!desc || !amount || amount <= 0) {
+          showToast('Enter an expense description and amount');
+          return;
+        }
+        appState.expenses.unshift({
+          id: 'e' + Date.now(),
+          desc,
+          amount: toKES(amount),
+          date: new Date().toISOString().split('T')[0]
+        });
+        document.getElementById('exp-desc').value = '';
+        document.getElementById('exp-amount').value = '';
+        saveState();
+        renderDashboard();
+        showToast('Expense logged');
+      });
+
+      document.getElementById('inv-search').addEventListener('input', renderInvoicesTable);
+      document.getElementById('inv-filter').addEventListener('change', renderInvoicesTable);
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const cur = appState.settings.currency;
+        const rows = [['Doc #', 'Type', 'Client', 'Phone', 'Due Date', `Total (${cur})`, 'Status']];
+        appState.invoices.forEach(i => {
+          rows.push([i.id, i.type, `"${i.client}"`, `"${i.phone || ''}"`, i.dueDate || '', fromKES(i.total), i.status]);
+        });
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'billcraft_invoices.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Invoices CSV exported');
+      });
+
+      document.getElementById('btn-add-catalog').addEventListener('click', () => {
+        const name = document.getElementById('cat-name').value.trim();
+        const price = Number(document.getElementById('cat-price').value);
+        const stock = Number(document.getElementById('cat-stock').value) || 0;
+        if (!name || price < 0) {
+          showToast('Enter an item name and valid price');
+          return;
+        }
+        appState.catalog.push({ id: 'c' + Date.now(), name, price: toKES(price), stock });
+        document.getElementById('cat-name').value = '';
+        document.getElementById('cat-price').value = '';
+        document.getElementById('cat-stock').value = '';
+        saveState();
+        renderCatalogTable();
+        renderQuickCatalog();
+        showToast('Added to catalog');
+      });
+
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        appState.settings.bizName = document.getElementById('set-biz-name').value.trim() || 'My Business';
+        appState.settings.phone = document.getElementById('set-biz-phone').value.trim();
+        appState.settings.email = document.getElementById('set-biz-email').value.trim();
+        appState.settings.defaultTax = Number(document.getElementById('set-default-tax').value) || 0;
+        appState.settings.paymentInfo = document.getElementById('set-payment-info').value.trim();
+        document.getElementById('inp-tax').value = appState.settings.defaultTax;
+        saveState();
+        renderPreview();
+        showToast('Brand settings updated');
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState();
+        populateSettingsForm();
+        document.getElementById('inp-inv-num').value = 'INV-' + appState.nextInvSeq;
+        renderQuickCatalog();
+        renderPreview();
+        renderDashboard();
+        renderInvoicesTable();
+        renderCatalogTable();
+        showToast('Demo data restored');
+      });
+    });
+  </script>
+</body>
+</html>
